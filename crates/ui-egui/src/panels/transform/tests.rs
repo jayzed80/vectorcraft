@@ -772,6 +772,31 @@ fn use_registration_point_for_symbol_measures_an_instance_from_its_registration_
     }
 }
 
+/// While a symbol instance's registration point decides the reference (Use Registration Point for
+/// Symbol), a click on another square of the panel's or the Control bar's locator leaves the shared
+/// reference point as it was, so the next ordinary selection is not measured from a point it did
+/// not choose (#8473); with the preference off the click chooses it again.
+#[test]
+fn the_locator_keeps_the_reference_while_a_symbols_registration_point_decides_it() {
+    for draw in [show as fn(&mut VectorcraftApp, &mut Ui), bar] {
+        let mut app = new_app();
+        app.run("shape.rectangle", json!({"x": 100, "y": 50, "width": 80, "height": 40})).unwrap();
+        let id = app.run("symbol.new", json!({"name": "Centre", "registration": 4})).unwrap()["id"].as_u64().unwrap();
+        app.run("select.set", json!({"ids": [id]})).unwrap();
+        app.session.prefs.use_registration_point_for_symbol = true;
+        let mut p = Panel::new(app, draw);
+        p.room(egui::vec2(1600.0, 400.0));
+        p.click("Top left");
+        p.frame();
+        assert_eq!(p.app().ui.transform_panel.reference_point, 4, "the click stores no other reference point");
+        assert_eq!((p.value("X position"), p.value("Y position")), (Some(pt(140.0)), Some(pt(70.0))), "the registration point");
+        p.app().session.prefs.use_registration_point_for_symbol = false;
+        p.frame();
+        p.click("Top left");
+        assert_eq!(p.app().ui.transform_panel.reference_point, 0, "the click chooses the top left");
+    }
+}
+
 /// The Control bar's X, Y, W and H use the reference point the Transform panel's locator chose:
 /// X and Y show that point of the selection's box and a new X or Y moves it there, a new W or H
 /// keeps it in place, and choosing another point changes what the fields show without editing the

@@ -388,6 +388,9 @@ fn set_object_bounds(app: &mut VectorcraftApp, source: TransformSource, row: &Tr
     let (w, h) = sides(row);
     let p = row.state.pivot;
     let (key, value, sized) = match source {
+        // While a symbol instance's registration point decides the reference, a click on the locator
+        // could not move it, and its choice would wait to measure the next ordinary selection instead.
+        TransformSource::Reference if symbol_registration(app).is_some() => return,
         TransformSource::Reference => return pick_reference(app, row),
         // `object.setBounds`'s x and y put the reference (the registration point) at the typed place.
         TransformSource::Field(TransformField::X) => ("x", reference.bounds_xy(p.x, 0.0).0, false),
